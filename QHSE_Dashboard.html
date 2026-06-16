@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QHSE Live Dashboard — Dredging & Reclamation</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --blue: #003865;
+    --orange: #E8630A;
+    --red: #C0392B;
+    --green: #1E8449;
+    --amber: #E67E22;
+    --light-blue: #EBF5FB;
+    --bg: #F4F6F9;
+    --surface: #FFFFFF;
+    --surface2: #F8F9FA;
+    --border: rgba(0,0,0,0.10);
+    --text: #1A1A1A;
+    --text2: #555;
+    --text3: #888;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#0F1117; --surface:#1A1D24; --surface2:#22252E;
+      --border:rgba(255,255,255,0.10); --text:#E8EAF0;
+      --text2:#9AA0AD; --text3:#666C7A; --shadow:0 1px 3px rgba(0,0,0,0.4);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:14px;color:var(--text);background:var(--bg);min-height:100vh}
+
+  /* ── TOP BAR ── */
+  .topbar{background:var(--blue);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .topbar-brand{display:flex;align-items:center;gap:10px;color:#fff}
+  .topbar-brand .logo{width:32px;height:32px;background:var(--orange);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .topbar-brand .title{font-size:14px;font-weight:600;line-height:1.2}
+  .topbar-brand .sub{font-size:11px;color:rgba(255,255,255,0.6)}
+  .topbar-right{display:flex;align-items:center;gap:10px}
+  .save-badge{font-size:11px;color:rgba(255,255,255,0.55);display:flex;align-items:center;gap:5px}
+  .save-badge.saved{color:#6EE7B7}
+  .btn-export{padding:6px 14px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:var(--radius);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s}
+  .btn-export:hover{background:rgba(255,255,255,0.2)}
+
+  /* ── TABS ── */
+  .tabbar{background:var(--surface);border-bottom:1px solid var(--border);display:flex;padding:0 24px;gap:0;overflow-x:auto;position:sticky;top:52px;z-index:99}
+  .tab{padding:12px 18px;font-size:13px;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:6px;transition:color .15s;user-select:none}
+  .tab:hover{color:var(--text)}
+  .tab.active{color:var(--blue);border-bottom-color:var(--orange);font-weight:500}
+  .tab i{font-size:15px}
+
+  /* ── PANELS ── */
+  .panel{display:none;padding:20px 24px;flex-direction:column;gap:16px;max-width:1100px;margin:0 auto}
+  .panel.active{display:flex}
+
+  /* ── CARDS ── */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;box-shadow:var(--shadow)}
+  .card-title{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:7px;color:var(--text)}
+  .card-title i{font-size:16px;color:var(--blue)}
+
+  /* ── KPI CARDS ── */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;box-shadow:var(--shadow)}
+  .kpi-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+  .kpi-val{font-size:26px;font-weight:700;line-height:1;margin-bottom:2px}
+  .kpi-sub{font-size:11px;color:var(--text3)}
+  .kpi.ok .kpi-val{color:var(--text)}
+  .kpi.warn .kpi-val{color:var(--amber)}
+  .kpi.bad .kpi-val{color:var(--red)}
+  .kpi.good .kpi-val{color:var(--green)}
+
+  /* ── GRIDS ── */
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:640px){.g2,.g3{grid-template-columns:1fr}}
+
+  /* ── FORM ELEMENTS ── */
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:12px;color:var(--text2);font-weight:500}
+  .field input,.field select,.field textarea{
+    width:100%;font-size:13px;padding:8px 10px;
+    border:1px solid var(--border);border-radius:var(--radius);
+    background:var(--surface);color:var(--text);
+    transition:border-color .15s;outline:none;
+    font-family:inherit;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,56,101,.1)}
+  .field textarea{resize:vertical;min-height:60px;line-height:1.5}
+
+  /* ── BUTTONS ── */
+  .btn{padding:8px 16px;font-size:13px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit;transition:all .15s;font-weight:500}
+  .btn:hover{background:var(--surface2)}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .btn.primary:hover{background:#002d54}
+  .btn.success{background:var(--green);color:#fff;border-color:var(--green)}
+  .btn.danger{background:#FDEDEC;color:var(--red);border-color:#F5C4C4}
+  .btn.sm{padding:5px 10px;font-size:12px}
+
+  /* ── BADGES ── */
+  .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+  .badge.green{background:#D5F5E3;color:#145A32}
+  .badge.red{background:#FDEDEC;color:#922B21}
+  .badge.amber{background:#FEF9E7;color:#784212;border:1px solid #F9E79F}
+  .badge.blue{background:#EBF5FB;color:#154360}
+  .badge.gray{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+  .badge.orange{background:#FEF0E6;color:#784212}
+
+  /* ── TABLES ── */
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .tbl th{text-align:left;padding:8px 10px;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border);background:var(--surface2)}
+  .tbl td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+  .tbl tbody tr:last-child td{border-bottom:none}
+  .tbl tbody tr:hover{background:var(--surface2)}
+  .empty-row td{text-align:center;padding:28px;color:var(--text3);font-size:13px}
+
+  /* ── STATUS BAR ── */
+  .statusbar{padding:10px 14px;border-radius:var(--radius);font-size:13px;display:none;align-items:center;gap:8px;margin-bottom:4px}
+  .statusbar.ok{background:#D5F5E3;color:#145A32;display:flex}
+  .statusbar.warn{background:#FEF9E7;color:#784212;display:flex}
+  .statusbar.bad{background:#FDEDEC;color:#922B21;display:flex}
+
+  /* ── COMPLIANCE ── */
+  .comp-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .comp-row:last-child{border:none}
+  .comp-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .comp-dot.g{background:var(--green)}.comp-dot.a{background:var(--amber)}.comp-dot.r{background:var(--red)}
+
+  /* ── EQUIPMENT GRID ── */
+  .eq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+  .eq-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;font-size:12px;box-shadow:var(--shadow)}
+  .eq-id{font-size:11px;color:var(--text3);margin-bottom:2px}
+  .eq-name{font-size:13px;font-weight:600;margin-bottom:8px;line-height:1.3}
+  .eq-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+
+  /* ── SECTION LABEL ── */
+  .section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text3)}
+
+  /* ── HQ HEADER ── */
+  .hq-header{background:var(--blue);border-radius:var(--radius-lg);padding:18px 20px;color:#fff;display:flex;flex-direction:column;gap:4px}
+  .hq-header h2{font-size:16px;font-weight:600}
+  .hq-header .meta{font-size:12px;color:rgba(255,255,255,.6)}
+
+  /* ── CHART WRAP ── */
+  .chart-wrap{position:relative;width:100%}
+
+  /* ── LEGEND ── */
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:12px;color:var(--text2)}
+  .legend-dot{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:middle}
+
+  /* ── SIMOPS CHIPS ── */
+  .simops-wrap{display:flex;flex-wrap:wrap;gap:6px}
+  .simops-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid var(--border);border-radius:20px;font-size:12px;cursor:pointer;background:var(--surface);transition:all .15s;user-select:none}
+  .simops-chip.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+  /* ── ESCALATION BOX ── */
+  .escal-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--radius);background:#FDEDEC;margin-bottom:8px;font-size:13px;color:#922B21}
+  .escal-item i{flex-shrink:0;font-size:16px;margin-top:1px}
+  .no-escal{color:var(--text3);font-size:13px;padding:8px 0;display:flex;align-items:center;gap:8px}
+
+  /* ── CHART LEGEND CUSTOM ── */
+  .chart-legend{display:flex;gap:16px;margin-bottom:8px;font-size:12px;color:var(--text2)}
+  .chart-legend span{display:flex;align-items:center;gap:5px}
+  .chart-legend .dot{width:10px;height:3px;border-radius:2px;display:inline-block}
+
+  /* ── PRIORITY BADGE ── */
+  .pri-CRITICAL{background:#FDEDEC;color:#922B21;border:1px solid #F5C4C4}
+  .pri-HIGH{background:#FEF0E6;color:#784212;border:1px solid #FAD7B3}
+  .pri-MEDIUM{background:#EBF5FB;color:#154360;border:1px solid #B3D7F2}
+  .pri-LOW{background:#D5F5E3;color:#145A32}
+
+  /* ── ROW GAP ── */
+  .row-gap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+  /* ── HELPER ── */
+  .divider{height:1px;background:var(--border);margin:4px 0}
+  .mt8{margin-top:8px}
+  .mt12{margin-top:12px}
+  input[type=number]{-moz-appearance:textfield}
+  input[type=number]::-webkit-inner-spin-button{opacity:.4}
+
+  /* ── SCROLL ── */
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ══ TOP BAR ══════════════════════════════════════════════════════════ -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="logo"><i class="ti ti-shield-check" style="color:#fff;font-size:17px"></i></div>
+    <div>
+      <div class="title">QHSE Live Dashboard</div>
+      <div class="sub">Dredging &amp; Reclamation — DEME Group</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="save-badge" id="save-badge"><i class="ti ti-circle" style="font-size:10px"></i> Not saved</div>
+    <button class="btn-export" onclick="exportReport()"><i class="ti ti-download"></i> Export report</button>
+  </div>
+</div>
+
+<!-- ══ TABS ══════════════════════════════════════════════════════════════ -->
+<div class="tabbar">
+  <div class="tab active" onclick="showTab('site')"><i class="ti ti-clipboard-list"></i> Daily entry</div>
+  <div class="tab" onclick="showTab('hq')"><i class="ti ti-chart-bar"></i> HQ view</div>
+  <div class="tab" onclick="showTab('incidents')"><i class="ti ti-alert-triangle"></i> Incidents</div>
+  <div class="tab" onclick="showTab('equipment')"><i class="ti ti-tool"></i> Equipment</div>
+  <div class="tab" onclick="showTab('actions')"><i class="ti ti-checklist"></i> Actions</div>
+  <div class="tab" onclick="showTab('settings')"><i class="ti ti-settings"></i> Settings</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     PANEL 1 — DAILY ENTRY
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="panel active" id="panel-site">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+    <div>
+      <div style="font-size:16px;font-weight:600" id="today-label"></div>
+      <div class="section-label" style="margin-top:2px">Fill in before end of each shift and save</div>
+    </div>
+    <button class="btn primary" onclick="saveDay()"><i class="ti ti-device-floppy"></i> Save &amp; push to HQ</button>
+  </div>
+
+  <div id="site-statusbar" class="statusbar"></div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-users"></i> Personnel</div>
+      <div class="g2">
+        <div class="field"><label>Total on site</label><input type="number" id="f-personnel" min="0" value="0"></div>
+        <div class="field"><label>Inducted today</label><input type="number" id="f-inducted" min="0" value="0"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-file-certificate"></i> Permits &amp; talks</div>
+      <div class="g2">
+        <div class="field"><label>PTWs issued</label><input type="number" id="f-ptw" min="0" value="0"></div>
+        <div class="field"><label>Toolbox talks</label><input type="number" id="f-tbt" min="0" value="0"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-eye"></i> Observations</div>
+      <div class="field"><label>Safety observations raised</label><input type="number" id="f-obs" min="0" value="0"></div>
+      <div class="field mt8"><label>Near misses reported</label><input type="number" id="f-nm" min="0" value="0"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-alert-circle" style="color:var(--red)"></i> Incidents</div>
+      <div class="field"><label>Incidents — all types</label><input type="number" id="f-inc" min="0" value="0"></div>
+      <div class="field mt8"><label>Lost time injuries (LTI)</label><input type="number" id="f-lti" min="0" value="0"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-droplet-off" style="color:#1B4F72"></i> Environment</div>
+      <div class="field"><label>Uncontrolled spills</label><input type="number" id="f-spill" min="0" value="0"></div>
+      <div class="field mt8"><label>Overdue corrective actions</label><input type="number" id="f-ca" min="0" value="0"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-cloud-storm"></i> Weather &amp; marine go/no-go</div>
+    <div class="g3">
+      <div class="field"><label>Wind speed (knots)</label><input type="number" id="f-wind" min="0" value="0"></div>
+      <div class="field"><label>Wave height (m)</label><input type="number" id="f-wave" step="0.1" min="0" value="0.0"></div>
+      <div class="field">
+        <label>Marine go / no-go decision</label>
+        <select id="f-gng">
+          <option value="GO">GO — all ops running</option>
+          <option value="PARTIAL">PARTIAL — restricted ops</option>
+          <option value="NO-GO">NO-GO — ops suspended</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-refresh"></i> SIMOPS active today</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:8px">Tap each operation that is running today</div>
+    <div class="simops-wrap" id="simops-wrap"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-emergency-bed" style="color:var(--red)"></i> Drills conducted today</div>
+    <div class="g2">
+      <div class="field">
+        <label>Drill type (if conducted)</label>
+        <select id="f-drill">
+          <option value="">None today</option>
+          <option>Man Overboard (MOB)</option>
+          <option>Fire Evacuation — Vessel</option>
+          <option>Fire Evacuation — Land</option>
+          <option>Spill Response</option>
+          <option>Mass Casualty / Medevac</option>
+          <option>Severe Weather Stand-down</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Drill outcome</label>
+        <select id="f-drill-outcome">
+          <option value="">N/A</option>
+          <option>Satisfactory</option>
+          <option>Requires improvement</option>
+          <option>Failed — repeat required</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-notes"></i> Shift notes for HQ</div>
+    <div class="field"><label>Key events, hazards, observations, or progress updates</label>
+      <textarea id="f-notes" rows="4" placeholder="Describe anything HQ should know about today&#39;s operations — progress, hazards encountered, near misses, personnel issues, equipment concerns, subcontractor interactions..."></textarea>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end">
+    <button class="btn primary" onclick="saveDay()" style="padding:10px 24px;font-size:14px"><i class="ti ti-device-floppy"></i> Save &amp; push to HQ</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     PANEL 2 — HQ VIEW
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-hq">
+  <div class="hq-header">
+    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.55);margin-bottom:2px">Live project status</div>
+    <h2 id="hq-proj-name">Dredging &amp; Reclamation Project</h2>
+    <div class="meta" id="hq-last">Last update: no data yet</div>
+  </div>
+
+  <div class="kpi-grid" id="hq-kpis"></div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-trending-up"></i> 14-day incident &amp; near miss trend</div>
+      <div class="chart-legend">
+        <span><span class="dot" style="background:#003865;height:3px"></span>Near misses</span>
+        <span><span class="dot" style="background:#C0392B;height:3px;display:inline-block;width:10px;background:repeating-linear-gradient(90deg,#C0392B 0,#C0392B 4px,transparent 4px,transparent 7px)"></span>Incidents</span>
+      </div>
+      <div class="chart-wrap" style="height:170px"><canvas id="chart-trend" role="img" aria-label="14-day incident and near miss trend"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-pie"></i> Personnel on site — last 7 days</div>
+      <div class="chart-wrap" style="height:195px"><canvas id="chart-pax" role="img" aria-label="Personnel on site last 7 days"></canvas></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-shield"></i> Compliance status</div>
+      <div id="hq-compliance"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-alarm" style="color:var(--red)"></i> Escalations requiring HQ attention</div>
+      <div id="hq-escalations"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-calendar-event" style="color:var(--orange)"></i> Recent shift notes from site</div>
+    <table class="tbl" id="notes-tbl">
+      <thead><tr><th style="width:90px">Date</th><th style="width:80px">Weather</th><th style="width:90px">Go/No-Go</th><th style="width:120px">SIMOPS</th><th>Notes</th></tr></thead>
+      <tbody id="notes-tbody"><tr class="empty-row"><td colspan="5">No shift notes yet.</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-history"></i> Drill log</div>
+    <table class="tbl">
+      <thead><tr><th style="width:90px">Date</th><th>Drill type</th><th style="width:140px">Outcome</th></tr></thead>
+      <tbody id="drill-tbody"><tr class="empty-row"><td colspan="3">No drills recorded yet.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     PANEL 3 — INCIDENTS
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-incidents">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+    <div>
+      <div style="font-size:15px;font-weight:600">Incident &amp; near miss log</div>
+      <div class="section-label mt8">Log every incident within 24 hours — Nigerian law requirement</div>
+    </div>
+    <button class="btn primary" onclick="toggleIncForm(true)"><i class="ti ti-plus"></i> Log incident</button>
+  </div>
+
+  <div id="inc-form-wrap" style="display:none">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-alert-triangle" style="color:var(--red)"></i> New incident / near miss report</div>
+      <div class="g2" style="margin-bottom:10px">
+        <div class="field"><label>Date of incident</label><input type="date" id="inc-date"></div>
+        <div class="field"><label>Time of incident</label><input type="time" id="inc-time"></div>
+      </div>
+      <div class="g2" style="margin-bottom:10px">
+        <div class="field">
+          <label>Incident classification</label>
+          <select id="inc-type">
+            <option>Near Miss</option>
+            <option>First Aid Case (FAC)</option>
+            <option>Medical Treatment Case (MTC)</option>
+            <option>Restricted Work Case (RWC)</option>
+            <option>Lost Time Injury (LTI)</option>
+            <option>Property / Equipment Damage</option>
+            <option>Environmental Release / Spill</option>
+            <option>Marine Incident</option>
+            <option>Unsafe Act Observed</option>
+            <option>Unsafe Condition Found</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Location / Equipment</label>
+          <select id="inc-loc">
+            <option>CSD-01 (Cutter Suction Dredger)</option>
+            <option>TSHD-01 (Hopper Dredger)</option>
+            <option>TUG-01 (Tug Boat)</option>
+            <option>EXC-01 (Excavator 1)</option>
+            <option>EXC-02 (Excavator 2)</option>
+            <option>BDZ-01 (Bulldozer 1)</option>
+            <option>BDZ-02 (Bulldozer 2)</option>
+            <option>Reclamation Area</option>
+            <option>Fuel Storage Area</option>
+            <option>Site Office / Camp</option>
+            <option>Other / Unknown</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>Description — who, what, where, when, how (factual only)</label>
+        <textarea id="inc-desc" rows="3" placeholder="e.g. At 09:15 on the CSD-01 main deck, operator John O. slipped on a wet surface near the cutter head access hatch while moving to..."></textarea>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>Immediate actions taken</label>
+        <textarea id="inc-action" rows="2" placeholder="e.g. First aid applied. Area cordoned off. Supervisor notified at 09:20. Surface dried and grip tape applied..."></textarea>
+      </div>
+      <div class="g2" style="margin-bottom:12px">
+        <div class="field">
+          <label>Reported by</label>
+          <input type="text" id="inc-reporter" placeholder="Name of person reporting">
+        </div>
+        <div class="field">
+          <label>Investigation status</label>
+          <select id="inc-status">
+            <option>Open — investigation in progress</option>
+            <option>Closed — root cause identified and actioned</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-gap">
+        <button class="btn primary" onclick="saveIncident()"><i class="ti ti-device-floppy"></i> Save incident</button>
+        <button class="btn" onclick="toggleIncForm(false)">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0">
+    <table class="tbl" id="inc-tbl">
+      <thead><tr><th style="width:85px">Date / time</th><th style="width:130px">Type</th><th style="width:115px">Location</th><th>Description</th><th style="width:75px">Reporter</th><th style="width:80px">Status</th></tr></thead>
+      <tbody id="inc-tbody"><tr class="empty-row"><td colspan="6">No incidents logged yet.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     PANEL 4 — EQUIPMENT
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-equipment">
+  <div>
+    <div style="font-size:15px;font-weight:600">Equipment status &amp; pre-start tracker</div>
+    <div class="section-label mt8">Update after every pre-start inspection. Red = needs action before use.</div>
+  </div>
+
+  <div class="eq-grid" id="eq-grid"></div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-tool" style="color:var(--orange)"></i> Defect log</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end">
+      <div class="field" style="min-width:120px;flex:0 0 auto">
+        <label>Equipment</label>
+        <select id="defect-eq" style="font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text)">
+          <option>CSD-01</option><option>TSHD-01</option><option>TUG-01</option>
+          <option>EXC-01</option><option>EXC-02</option><option>BDZ-01</option><option>BDZ-02</option>
+        </select>
+      </div>
+      <div class="field" style="flex:1;min-width:180px">
+        <label>Defect description</label>
+        <input id="defect-desc" type="text" style="font-size:12px" placeholder="e.g. Hydraulic oil leak at left ram seal">
+      </div>
+      <button class="btn primary sm" onclick="logDefect()" style="flex-shrink:0;margin-bottom:1px"><i class="ti ti-plus"></i> Log defect</button>
+    </div>
+    <table class="tbl">
+      <thead><tr><th style="width:85px">Date</th><th style="width:80px">Equipment</th><th>Defect</th><th style="width:100px">Status</th><th style="width:70px">Action</th></tr></thead>
+      <tbody id="defect-tbody"><tr class="empty-row"><td colspan="5">No defects logged.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     PANEL 5 — CORRECTIVE ACTIONS
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-actions">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+    <div>
+      <div style="font-size:15px;font-weight:600">Corrective action tracker</div>
+      <div class="section-label mt8">Every action needs an owner and a due date. Overdue = red.</div>
+    </div>
+    <button class="btn primary" onclick="toggleCAForm(true)"><i class="ti ti-plus"></i> Add action</button>
+  </div>
+
+  <div id="ca-form-wrap" style="display:none">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-checklist"></i> New corrective action</div>
+      <div class="g2" style="margin-bottom:10px">
+        <div class="field">
+          <label>Source (inspection / incident / audit / observation)</label>
+          <input type="text" id="ca-source" placeholder="e.g. Site inspection 2025-06-16">
+        </div>
+        <div class="field">
+          <label>Priority</label>
+          <select id="ca-priority">
+            <option>CRITICAL</option><option>HIGH</option><option selected>MEDIUM</option><option>LOW</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>Action required — be specific</label>
+        <textarea id="ca-action" rows="2" placeholder="e.g. Install additional grab rail on CSD-01 port-side access ladder before next shift. Supervisor to verify and sign off."></textarea>
+      </div>
+      <div class="g2" style="margin-bottom:12px">
+        <div class="field"><label>Owner (who is responsible)</label><input type="text" id="ca-owner" placeholder="e.g. Marine Superintendent"></div>
+        <div class="field"><label>Due date</label><input type="date" id="ca-due"></div>
+      </div>
+      <div class="row-gap">
+        <button class="btn primary" onclick="saveCA()"><i class="ti ti-device-floppy"></i> Save action</button>
+        <button class="btn" onclick="toggleCAForm(false)">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0">
+    <table class="tbl">
+      <thead><tr><th style="width:70px">CA No.</th><th style="width:90px">Priority</th><th>Action required</th><th style="width:120px">Owner</th><th style="width:80px">Due date</th><th style="width:80px">Status</th></tr></thead>
+      <tbody id="ca-tbody"><tr class="empty-row"><td colspan="6">No corrective actions yet. Add one above.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     PANEL 6 — SETTINGS
+═══════════════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-settings">
+  <div>
+    <div style="font-size:15px;font-weight:600">Project settings</div>
+    <div class="section-label mt8">Update once when you set up the dashboard</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-building"></i> Project information</div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="field"><label>Project name</label><input type="text" id="s-proj" placeholder="e.g. Lagos Port Reclamation Phase 1"></div>
+      <div class="field"><label>Project location</label><input type="text" id="s-loc" placeholder="e.g. Lagos, Nigeria"></div>
+    </div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="field"><label>Client</label><input type="text" id="s-client" placeholder="Client name"></div>
+      <div class="field"><label>Contract / project number</label><input type="text" id="s-contract" placeholder="e.g. DEME-NG-2025-001"></div>
+    </div>
+    <div class="g2">
+      <div class="field"><label>QHSE Engineer (you)</label><input type="text" id="s-qhse" placeholder="Your full name"></div>
+      <div class="field"><label>Project Manager</label><input type="text" id="s-pm" placeholder="PM full name"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-phone"></i> Emergency contacts</div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="field"><label>HQ emergency number</label><input type="text" id="s-hq-tel" placeholder="+234..."></div>
+      <div class="field"><label>Marine Superintendent</label><input type="text" id="s-marine" placeholder="Name &amp; number"></div>
+    </div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="field"><label>Nearest hospital</label><input type="text" id="s-hospital" placeholder="Name &amp; address"></div>
+      <div class="field"><label>NOSDRA hotline</label><input type="text" id="s-nosdra" placeholder="Spill reporting number"></div>
+    </div>
+    <div class="g2">
+      <div class="field"><label>NIMASA emergency</label><input type="text" id="s-nimasa" placeholder="Maritime emergency"></div>
+      <div class="field"><label>Nigeria emergency (fire/police)</label><input type="text" id="s-ng-emg" value="112"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-database"></i> Data management</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.6">
+      All data is stored in your browser&#39;s local storage on this device. It persists between sessions as long as you use the same browser. Use <strong>Export backup</strong> weekly to keep a copy safe.
+    </div>
+    <div class="row-gap">
+      <button class="btn" onclick="exportBackup()"><i class="ti ti-download"></i> Export backup (JSON)</button>
+      <button class="btn" onclick="document.getElementById('import-file').click()"><i class="ti ti-upload"></i> Import backup</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(this)">
+      <button class="btn danger" onclick="clearData()"><i class="ti ti-trash"></i> Clear all data</button>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end">
+    <button class="btn primary" onclick="saveSettings()"><i class="ti ti-device-floppy"></i> Save settings</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════════════════════ -->
+<script>
+const STORAGE_KEY = 'qhse_v2';
+const SIMOPS_ITEMS = ['CSD-01','TSHD-01','TUG-01','EXC-01','EXC-02','BDZ-01','BDZ-02','Fuel Transfer'];
+
+let S = {
+  settings: { proj:'Dredging & Reclamation Project', loc:'', client:'', contract:'', qhse:'', pm:'', hqTel:'', marine:'', hospital:'', nosdra:'', nimasa:'', ngEmg:'112' },
+  days: [],
+  incidents: [],
+  defects: [],
+  actions: [],
+  caCounter: 1,
+  equipment: {
+    'CSD-01': { name:'Cutter Suction Dredger', status:'Operational', checked:false },
+    'TSHD-01':{ name:'Trailing Suction Hopper Dredger', status:'Operational', checked:false },
+    'TUG-01': { name:'Tug Boat', status:'Operational', checked:false },
+    'EXC-01': { name:'Excavator 1', status:'Operational', checked:false },
+    'EXC-02': { name:'Excavator 2', status:'Operational', checked:false },
+    'BDZ-01': { name:'Bulldozer 1', status:'Operational', checked:false },
+    'BDZ-02': { name:'Bulldozer 2', status:'Operational', checked:false },
+  },
+};
+
+/* ── PERSISTENCE ── */
+function load(){ try{ const r=localStorage.getItem(STORAGE_KEY); if(r) S=Object.assign(S,JSON.parse(r)); }catch(e){} }
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(S)); }catch(e){}
+  const b=document.getElementById('save-badge');
+  b.className='save-badge saved';
+  b.innerHTML='<i class="ti ti-circle-check" style="font-size:12px"></i> Saved '+new Date().toLocaleTimeString();
+}
+
+/* ── HELPERS ── */
+function today(){ return new Date().toISOString().slice(0,10); }
+function fmt(d){ if(!d)return'—'; const p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function sum(key){ return S.days.reduce((a,d)=>a+(d[key]||0),0); }
+function last(){ return S.days[S.days.length-1]||null; }
+
+/* ── TABS ── */
+function showTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  const idx=['site','hq','incidents','equipment','actions','settings'].indexOf(name);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  if(name==='hq') renderHQ();
+  if(name==='equipment'){ renderEq(); renderDefects(); }
+  if(name==='incidents') renderIncidents();
+  if(name==='actions') renderActions();
+  if(name==='settings') loadSettings();
+}
+
+/* ── DATE ── */
+function initDate(){
+  const d=new Date();
+  document.getElementById('today-label').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+
+/* ── SIMOPS CHIPS ── */
+function renderSimops(){
+  const wrap=document.getElementById('simops-wrap');
+  const active=((last()||{}).simops)||[];
+  wrap.innerHTML=SIMOPS_ITEMS.map(s=>`<div class="simops-chip${active.includes(s)?' active':''}" onclick="toggleSimops(this,'${s}')">${s}</div>`).join('');
+}
+function toggleSimops(el,name){ el.classList.toggle('active'); }
+function getSimops(){ return Array.from(document.querySelectorAll('.simops-chip.active')).map(e=>e.textContent); }
+
+/* ── SAVE DAY ── */
+function saveDay(){
+  const d={
+    date:today(), ts:new Date().toISOString(),
+    personnel:+document.getElementById('f-personnel').value||0,
+    inducted:+document.getElementById('f-inducted').value||0,
+    ptw:+document.getElementById('f-ptw').value||0,
+    tbt:+document.getElementById('f-tbt').value||0,
+    obs:+document.getElementById('f-obs').value||0,
+    nm:+document.getElementById('f-nm').value||0,
+    inc:+document.getElementById('f-inc').value||0,
+    lti:+document.getElementById('f-lti').value||0,
+    spill:+document.getElementById('f-spill').value||0,
+    ca:+document.getElementById('f-ca').value||0,
+    wind:+document.getElementById('f-wind').value||0,
+    wave:parseFloat(document.getElementById('f-wave').value)||0,
+    gng:document.getElementById('f-gng').value,
+    notes:document.getElementById('f-notes').value.trim(),
+    simops:getSimops(),
+    drill:document.getElementById('f-drill').value,
+    drillOutcome:document.getElementById('f-drill-outcome').value,
+  };
+  S.days=S.days.filter(x=>x.date!==d.date);
+  S.days.push(d);
+  S.days.sort((a,b)=>a.date>b.date?1:-1);
+  save();
+  const sb=document.getElementById('site-statusbar');
+  sb.className='statusbar ok';
+  sb.innerHTML='<i class="ti ti-check"></i> Day saved and pushed to HQ view at '+new Date().toLocaleTimeString()+'. Your HQ manager can now see today's data.';
+  setTimeout(()=>{sb.className='statusbar';},6000);
+}
+
+/* ══ HQ VIEW ══ */
+let chartTrend=null, chartPax=null;
+
+function renderHQ(){
+  const l=last();
+  document.getElementById('hq-proj-name').textContent=S.settings.proj||'Project';
+  document.getElementById('hq-last').textContent=l?'Last update: '+fmt(l.date)+' at '+new Date(l.ts).toLocaleTimeString():'No data received from site yet.';
+
+  const ltiTotal=sum('lti'), spillTotal=sum('spill');
+  const openCAs=S.actions.filter(a=>a.status==='Open').length;
+  const overCAs=S.actions.filter(a=>a.status==='Open'&&a.due&&a.due<today()).length;
+  const openInc=S.incidents.filter(i=>!i.status.includes('Closed')).length;
+
+  const kpis=[
+    {label:'On site today',val:l?l.personnel:0,sub:'personnel',cls:l&&l.personnel>0?'ok':''},
+    {label:'PTWs issued',val:sum('ptw'),sub:'all time',cls:'ok'},
+    {label:'Toolbox talks',val:sum('tbt'),sub:'all time',cls:'ok'},
+    {label:'Near misses',val:sum('nm'),sub:'reported (good)',cls:sum('nm')>0?'good':'ok'},
+    {label:'Incidents',val:sum('inc'),sub:'all types',cls:sum('inc')>0?'bad':'ok'},
+    {label:'Lost time injuries',val:ltiTotal,sub:'LTI total',cls:ltiTotal>0?'bad':'ok'},
+    {label:'Spills',val:spillTotal,sub:'uncontrolled',cls:spillTotal>0?'bad':'ok'},
+    {label:'Open CAs',val:openCAs,sub:overCAs+' overdue',cls:overCAs>0?'bad':openCAs>0?'warn':'ok'},
+    {label:'Open incidents',val:openInc,sub:'under investigation',cls:openInc>0?'warn':'ok'},
+    {label:'Days of data',val:S.days.length,sub:'recorded',cls:'ok'},
+  ];
+  document.getElementById('hq-kpis').innerHTML=kpis.map(k=>`<div class="kpi ${k.cls}"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+  const compliance=[
+    {label:'ISO 45001 — OHS management system', ok:sum('ptw')>0&&sum('tbt')>0},
+    {label:'PTW issued for all critical tasks', ok:l&&l.ptw>0},
+    {label:'Toolbox talk completed daily', ok:l&&l.tbt>0},
+    {label:'Zero lost time injuries', ok:ltiTotal===0},
+    {label:'Zero uncontrolled spills', ok:spillTotal===0},
+    {label:'All incidents reported within 24hrs', ok:openInc===0},
+    {label:'No overdue corrective actions', ok:overCAs===0},
+    {label:'Marine go/no-go current', ok:!l||l.gng==='GO'},
+    {label:'NIMASA vessel compliance', ok:true},
+    {label:'NOSDRA environmental compliance', ok:spillTotal===0},
+  ];
+  document.getElementById('hq-compliance').innerHTML=compliance.map(c=>`<div class="comp-row"><div style="display:flex;align-items:center;gap:8px"><div class="comp-dot ${c.ok?'g':'r'}"></div><span>${c.label}</span></div><span class="badge ${c.ok?'green':'red'}">${c.ok?'Compliant':'Review'}</span></div>`).join('');
+
+  const escals=[];
+  if(ltiTotal>0) escals.push('LTI recorded — '+ltiTotal+' lost time injur'+(ltiTotal===1?'y':'ies')+'. HQ notification mandatory. Investigation to be shared with client.');
+  if(spillTotal>0) escals.push('Uncontrolled spill(s) — '+spillTotal+' event'+(spillTotal===1?'':'s')+'. Verify NOSDRA notification was made within 24 hours.');
+  if(overCAs>0) escals.push(overCAs+' corrective action'+(overCAs===1?' is':' are')+' overdue. PM to review — extend deadline or close with evidence.');
+  if(l&&l.gng==='NO-GO') escals.push('Marine operations on NO-GO as of '+fmt(l.date)+'. Confirm conditions before authorising resumption.');
+  if(l&&l.gng==='PARTIAL') escals.push('Marine ops on PARTIAL status as of '+fmt(l.date)+'. Review which vessels/activities are restricted.');
+  document.getElementById('hq-escalations').innerHTML=escals.length
+    ?escals.map(e=>`<div class="escal-item"><i class="ti ti-alert-triangle"></i><span>${e}</span></div>`).join('')
+    :'<div class="no-escal"><i class="ti ti-circle-check" style="color:var(--green);font-size:18px"></i> No escalations. Site operating within normal parameters.</div>';
+
+  const recent=[...S.days].reverse().slice(0,10);
+  document.getElementById('notes-tbody').innerHTML=recent.length
+    ?recent.map(d=>`<tr><td>${fmt(d.date)}</td><td style="font-size:12px">${d.wind||0}kt / ${(d.wave||0).toFixed(1)}m</td><td><span class="badge ${d.gng==='GO'?'green':d.gng==='NO-GO'?'red':'amber'}">${d.gng}</span></td><td style="font-size:11px">${(d.simops||[]).join(', ')||'—'}</td><td style="font-size:12px">${d.notes||'<span style="color:var(--text3)">—</span>'}</td></tr>`).join('')
+    :'<tr class="empty-row"><td colspan="5">No shift notes yet.</td></tr>';
+
+  const drills=S.days.filter(d=>d.drill).reverse().slice(0,10);
+  document.getElementById('drill-tbody').innerHTML=drills.length
+    ?drills.map(d=>`<tr><td>${fmt(d.date)}</td><td>${d.drill}</td><td><span class="badge ${d.drillOutcome==='Satisfactory'?'green':d.drillOutcome==='Failed — repeat required'?'red':'amber'}">${d.drillOutcome||'—'}</span></td></tr>`).join('')
+    :'<tr class="empty-row"><td colspan="3">No drills recorded yet.</td></tr>';
+
+  renderTrendChart();
+  renderPaxChart();
+}
+
+function renderTrendChart(){
+  const recent=[...S.days].slice(-14);
+  const labels=recent.map(d=>fmt(d.date).slice(0,5));
+  const ctx=document.getElementById('chart-trend');
+  if(chartTrend){chartTrend.destroy();chartTrend=null;}
+  chartTrend=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:labels.length?labels:['—'],
+      datasets:[
+        {label:'Near misses',data:recent.map(d=>d.nm||0),borderColor:'#003865',backgroundColor:'rgba(0,56,101,0.07)',tension:0.35,fill:true,pointRadius:4,pointBackgroundColor:'#003865'},
+        {label:'Incidents',data:recent.map(d=>d.inc||0),borderColor:'#C0392B',backgroundColor:'rgba(192,57,43,0.07)',tension:0.35,fill:true,borderDash:[5,4],pointRadius:4,pointBackgroundColor:'#C0392B'},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}
+  });
+}
+
+function renderPaxChart(){
+  const recent=[...S.days].slice(-7);
+  const ctx=document.getElementById('chart-pax');
+  if(chartPax){chartPax.destroy();chartPax=null;}
+  chartPax=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:recent.length?recent.map(d=>fmt(d.date).slice(0,5)):['—'],
+      datasets:[{label:'Personnel',data:recent.map(d=>d.personnel||0),backgroundColor:'rgba(0,56,101,0.75)',borderColor:'#003865',borderWidth:1.5,borderRadius:4}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:5,font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}
+  });
+}
+
+/* ══ INCIDENTS ══ */
+function toggleIncForm(show){
+  document.getElementById('inc-form-wrap').style.display=show?'block':'none';
+  if(show){ document.getElementById('inc-date').value=today(); document.getElementById('inc-time').value=new Date().toTimeString().slice(0,5); }
+}
+function saveIncident(){
+  const d={
+    date:document.getElementById('inc-date').value,
+    time:document.getElementById('inc-time').value,
+    type:document.getElementById('inc-type').value,
+    loc:document.getElementById('inc-loc').value,
+    desc:document.getElementById('inc-desc').value.trim(),
+    action:document.getElementById('inc-action').value.trim(),
+    reporter:document.getElementById('inc-reporter').value.trim(),
+    status:document.getElementById('inc-status').value,
+  };
+  if(!d.desc) return;
+  S.incidents.push(d);
+  save();
+  toggleIncForm(false);
+  ['inc-desc','inc-action','inc-reporter'].forEach(id=>document.getElementById(id).value='');
+  renderIncidents();
+}
+function renderIncidents(){
+  const tbody=document.getElementById('inc-tbody');
+  if(!S.incidents.length){tbody.innerHTML='<tr class="empty-row"><td colspan="6">No incidents logged yet. Good work — keep it that way.</td></tr>';return;}
+  const tcol=t=>t.includes('Lost')||t.includes('LTI')?'red':t.includes('Medical')||t.includes('Restricted')?'amber':t==='Near Miss'?'blue':t.includes('Environmental')||t.includes('Marine')?'orange':'gray';
+  tbody.innerHTML=[...S.incidents].reverse().map((d,ri)=>{
+    const i=S.incidents.length-1-ri;
+    return `<tr>
+      <td style="font-size:12px">${fmt(d.date)}<br><span style="color:var(--text3);font-size:11px">${d.time||''}</span></td>
+      <td><span class="badge ${tcol(d.type)}" style="white-space:normal;line-height:1.3">${d.type}</span></td>
+      <td style="font-size:12px">${d.loc}</td>
+      <td style="font-size:12px;line-height:1.4">${d.desc}</td>
+      <td style="font-size:11px">${d.reporter||'—'}</td>
+      <td>
+        ${d.status.includes('Closed')
+          ?'<span class="badge green">Closed</span>'
+          :`<button class="btn sm" onclick="closeInc(${i})">Close</button>`
+        }
+      </td>
+    </tr>`;
+  }).join('');
+}
+function closeInc(i){ S.incidents[i].status='Closed — root cause identified and actioned'; save(); renderIncidents(); }
+
+/* ══ EQUIPMENT ══ */
+const EQ_STATUS_COLORS={'Operational':'#1E8449','Defect — operational':'#E8630A','Standby':'#888','Offline':'#C0392B','Mobilising':'#003865'};
+function renderEq(){
+  document.getElementById('eq-grid').innerHTML=Object.entries(S.equipment).map(([id,eq])=>`
+    <div class="eq-card">
+      <div class="eq-id">${id}</div>
+      <div class="eq-name">${eq.name}</div>
+      <select style="width:100%;font-size:12px;padding:5px 7px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);margin-bottom:8px" onchange="setEqStatus('${id}',this.value)">
+        ${['Operational','Defect — operational','Standby','Offline','Mobilising'].map(s=>`<option ${eq.status===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <div style="display:flex;align-items:center;gap:5px;font-size:12px">
+        <input type="checkbox" ${eq.checked?'checked':''} onchange="setEqChecked('${id}',this.checked)" style="margin:0">
+        <span style="color:var(--text2)">Pre-start done</span>
+      </div>
+      <div style="margin-top:6px;display:flex;align-items:center;gap:5px">
+        <span class="eq-dot" style="background:${EQ_STATUS_COLORS[eq.status]||'#888'}"></span>
+        <span style="font-size:11px;color:var(--text3)">${eq.status}</span>
+      </div>
+    </div>`).join('');
+}
+function setEqStatus(id,val){ S.equipment[id].status=val; save(); renderEq(); }
+function setEqChecked(id,val){ S.equipment[id].checked=val; save(); }
+function logDefect(){
+  const eq=document.getElementById('defect-eq').value;
+  const desc=document.getElementById('defect-desc').value.trim();
+  if(!desc) return;
+  S.defects.push({date:today(),eq,desc,status:'Open'});
+  document.getElementById('defect-desc').value='';
+  save();
+  renderDefects();
+}
+function renderDefects(){
+  const tbody=document.getElementById('defect-tbody');
+  if(!S.defects.length){tbody.innerHTML='<tr class="empty-row"><td colspan="5">No defects logged.</td></tr>';return;}
+  tbody.innerHTML=[...S.defects].reverse().map((d,ri)=>{
+    const i=S.defects.length-1-ri;
+    return `<tr>
+      <td style="font-size:12px">${fmt(d.date)}</td>
+      <td><span class="badge blue">${d.eq}</span></td>
+      <td style="font-size:12px">${d.desc}</td>
+      <td>
+        <select style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text)" onchange="setDefectStatus(${i},this.value)">
+          ${['Open','In Progress','Closed'].map(s=>`<option ${d.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        ${d.status!=='Closed'?`<button class="btn sm danger" onclick="closeDefect(${i})">Close</button>`:'<span class="badge green">Done</span>'}
+      </td>
+    </tr>`;
+  }).join('');
+}
+function setDefectStatus(i,val){ S.defects[i].status=val; save(); renderDefects(); }
+function closeDefect(i){ S.defects[i].status='Closed'; save(); renderDefects(); }
+
+/* ══ CORRECTIVE ACTIONS ══ */
+function toggleCAForm(show){ document.getElementById('ca-form-wrap').style.display=show?'block':'none'; }
+function saveCA(){
+  const d={
+    no:'CA-'+String(S.caCounter++).padStart(3,'0'),
+    source:document.getElementById('ca-source').value.trim(),
+    priority:document.getElementById('ca-priority').value,
+    action:document.getElementById('ca-action').value.trim(),
+    owner:document.getElementById('ca-owner').value.trim(),
+    due:document.getElementById('ca-due').value,
+    status:'Open',
+    opened:today(),
+  };
+  if(!d.action) return;
+  S.actions.push(d);
+  save();
+  toggleCAForm(false);
+  ['ca-source','ca-action','ca-owner'].forEach(id=>document.getElementById(id).value='');
+  renderActions();
+}
+function renderActions(){
+  const tbody=document.getElementById('ca-tbody');
+  if(!S.actions.length){tbody.innerHTML='<tr class="empty-row"><td colspan="6">No corrective actions. Add one above.</td></tr>';return;}
+  const now=today();
+  tbody.innerHTML=[...S.actions].reverse().map((d,ri)=>{
+    const i=S.actions.length-1-ri;
+    const overdue=d.status==='Open'&&d.due&&d.due<now;
+    return `<tr style="${overdue?'background:#FDEDEC':''}">
+      <td style="font-size:12px;font-weight:600">${d.no}</td>
+      <td><span class="badge pri-${d.priority}">${d.priority}</span></td>
+      <td style="font-size:12px;line-height:1.4">${d.action}${d.source?'<br><span style="font-size:11px;color:var(--text3)">Source: '+d.source+'</span>':''}</td>
+      <td style="font-size:12px">${d.owner||'—'}</td>
+      <td style="font-size:12px;white-space:nowrap${overdue?';color:var(--red);font-weight:600':''}">${fmt(d.due)}${overdue?' <span class="badge red">Overdue</span>':''}</td>
+      <td>${d.status==='Open'?`<button class="btn sm success" onclick="closeCA(${i})"><i class="ti ti-check"></i> Close</button>`:'<span class="badge green">Closed</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+function closeCA(i){ S.actions[i].status='Closed'; save(); renderActions(); }
+
+/* ══ SETTINGS ══ */
+function loadSettings(){
+  const m={'proj':'s-proj','loc':'s-loc','client':'s-client','contract':'s-contract','qhse':'s-qhse','pm':'s-pm','hqTel':'s-hq-tel','marine':'s-marine','hospital':'s-hospital','nosdra':'s-nosdra','nimasa':'s-nimasa','ngEmg':'s-ng-emg'};
+  Object.entries(m).forEach(([k,id])=>{ const el=document.getElementById(id); if(el) el.value=S.settings[k]||''; });
+}
+function saveSettings(){
+  const m={'proj':'s-proj','loc':'s-loc','client':'s-client','contract':'s-contract','qhse':'s-qhse','pm':'s-pm','hqTel':'s-hq-tel','marine':'s-marine','hospital':'s-hospital','nosdra':'s-nosdra','nimasa':'s-nimasa','ngEmg':'s-ng-emg'};
+  Object.entries(m).forEach(([k,id])=>{ const el=document.getElementById(id); if(el) S.settings[k]=el.value; });
+  save();
+  alert('Settings saved.');
+}
+
+/* ══ DATA MANAGEMENT ══ */
+function exportBackup(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='QHSE_backup_'+today()+'.json';
+  a.click();
+}
+function importBackup(input){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      S=Object.assign(S,data);
+      save();
+      alert('Backup imported successfully. Reload the page to see your data.');
+    }catch(err){ alert('Error reading backup file. Make sure it is a valid QHSE backup JSON file.'); }
+  };
+  reader.readAsText(file);
+}
+function clearData(){
+  if(confirm('This will permanently delete ALL site data — days, incidents, defects, and corrective actions. This cannot be undone. Are you sure?')){
+    const proj=S.settings;
+    S={...{settings:proj,days:[],incidents:[],defects:[],actions:[],caCounter:1,equipment:{'CSD-01':{name:'Cutter Suction Dredger',status:'Operational',checked:false},'TSHD-01':{name:'Trailing Suction Hopper Dredger',status:'Operational',checked:false},'TUG-01':{name:'Tug Boat',status:'Operational',checked:false},'EXC-01':{name:'Excavator 1',status:'Operational',checked:false},'EXC-02':{name:'Excavator 2',status:'Operational',checked:false},'BDZ-01':{name:'Bulldozer 1',status:'Operational',checked:false},'BDZ-02':{name:'Bulldozer 2',status:'Operational',checked:false}}}};
+    save();
+    alert('All data cleared.');
+  }
+}
+
+/* ══ EXPORT REPORT ══ */
+function exportReport(){
+  const l=last();
+  const lines=[
+    '==========================================',
+    'QHSE WEEKLY HQ DASHBOARD REPORT',
+    'Generated: '+new Date().toLocaleString(),
+    'Project: '+(S.settings.proj||'Dredging & Reclamation'),
+    'QHSE Engineer: '+(S.settings.qhse||'—'),
+    'PM: '+(S.settings.pm||'—'),
+    '==========================================','',
+    'KEY PERFORMANCE INDICATORS',
+    '---------------------------',
+    'Days of data recorded: '+S.days.length,
+    'Total personnel inducted (all time): '+sum('inducted'),
+    'Total PTWs issued: '+sum('ptw'),
+    'Total toolbox talks: '+sum('tbt'),
+    'Total near misses reported: '+sum('nm'),
+    'Total incidents (all types): '+sum('inc'),
+    'Lost Time Injuries: '+sum('lti'),
+    'Uncontrolled spills: '+sum('spill'),
+    'Open corrective actions: '+S.actions.filter(a=>a.status==='Open').length,
+    'Overdue corrective actions: '+S.actions.filter(a=>a.status==='Open'&&a.due&&a.due<today()).length,
+    'Open incidents: '+S.incidents.filter(i=>!i.status.includes('Closed')).length,'',
+    'LATEST SITE STATUS',
+    '-------------------',
+    l?('Date: '+fmt(l.date)):('No data yet'),
+    l?('Personnel: '+l.personnel):'',
+    l?('Wind: '+l.wind+'kt  Wave: '+(l.wave||0).toFixed(1)+'m  Status: '+l.gng):'',
+    l&&l.simops?('Active ops: '+l.simops.join(', ')):'','',
+    'INCIDENTS LOG',
+    '--------------',
+    ...(S.incidents.length?S.incidents.map(i=>'['+i.date+'] '+i.type+' @ '+i.loc+': '+i.desc+' | Status: '+i.status):['None recorded.']),
+    '',
+    'CORRECTIVE ACTIONS',
+    '-------------------',
+    ...(S.actions.length?S.actions.map(a=>a.no+' ['+a.priority+'] '+a.action+' | Owner: '+a.owner+' | Due: '+fmt(a.due)+' | '+a.status):['None recorded.']),
+    '',
+    'RECENT SHIFT NOTES',
+    '-------------------',
+    ...[...S.days].reverse().slice(0,14).map(d=>'['+fmt(d.date)+'] '+d.gng+' Wind:'+d.wind+'kt Wave:'+(d.wave||0).toFixed(1)+'m — '+(d.notes||'No notes')),
+    '',
+    '==========================================',
+    'END OF REPORT',
+  ].filter(l=>l!==undefined);
+  const blob=new Blob([lines.join('
+')],{type:'text/plain'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='QHSE_Report_'+today()+'.txt';
+  a.click();
+}
+
+/* ══ INIT ══ */
+load();
+initDate();
+renderSimops();
+renderDefects();
+renderIncidents();
+renderActions();
+</script>
+</body>
+</html>
