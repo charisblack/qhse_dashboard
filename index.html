@@ -710,7 +710,7 @@ function saveDay(){
   save();
   const sb=document.getElementById('site-statusbar');
   sb.className='statusbar ok';
-  sb.innerHTML='<i class="ti ti-check"></i> Day saved and pushed to HQ view at '+new Date().toLocaleTimeString()+'. Your HQ manager can now see today's data.';
+  sb.innerHTML='<i class="ti ti-check"></i> Day saved and pushed to HQ view at '+new Date().toLocaleTimeString()+'. Your HQ manager can now see today&#39;s data.';
   setTimeout(()=>{sb.className='statusbar';},6000);
 }
 
@@ -1037,8 +1037,7 @@ function exportReport(){
     '==========================================',
     'END OF REPORT',
   ].filter(l=>l!==undefined);
-  const blob=new Blob([lines.join('
-')],{type:'text/plain'});
+  const blob=new Blob([lines.join('\n')],{type:'text/plain'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
   a.download='QHSE_Report_'+today()+'.txt';
